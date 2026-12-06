@@ -110,6 +110,10 @@ if [ ! -e /dev/fuse ] || ! { command -v fusermount >/dev/null || command -v fuse
     export APPIMAGE_EXTRACT_AND_RUN=1
 fi
 export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+# Controllers as EmulationStation and Batocera's own SDL emulators see them:
+# SDL's own Xbox/PlayStation drivers off (a Bluetooth Xbox controller was
+# taken by SDL's Xbox driver and then missing)
+export SDL_JOYSTICK_HIDAPI=0
 cd "$data_dir" || exit 1
 
 /userdata/system/add-ons/xbased/xbased.AppImage "$@"

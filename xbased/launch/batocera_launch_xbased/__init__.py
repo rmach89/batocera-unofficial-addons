@@ -60,5 +60,5 @@ class Xbased(Emulator):
     async def configure(self) -> Command:
         return Command(
             [_LAUNCHER, str(game_path(Path(self.rom))), *options(self.config)],
-            env={},
+            env={'SDL_JOYSTICK_HIDAPI': '0'},
         )

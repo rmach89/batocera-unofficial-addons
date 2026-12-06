@@ -45,6 +45,7 @@ class XbasedGenerator(Generator):
         return Command.Command(
             array=[_LAUNCHER, str(game_path(rom)), *options(system.config)],
             env={
+                'SDL_JOYSTICK_HIDAPI': '0',
                 'SDL_GAMECONTROLLERCONFIG': generate_sdl_game_controller_config(playersControllers),
             },
         )
