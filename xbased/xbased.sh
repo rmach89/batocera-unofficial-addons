@@ -121,7 +121,7 @@ rc=$?
 
 game_running() {
     local p
-    for p in $(pgrep -x xbased 2>/dev/null); do
+    for p in $(pgrep -f '/usr/bin/xbased( |$)' 2>/dev/null); do    # (named "window" while a game runs)
         case "$(readlink "/proc/$p/exe" 2>/dev/null)" in */usr/bin/xbased) return 0 ;; esac
     done
     return 1
