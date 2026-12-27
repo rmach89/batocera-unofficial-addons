@@ -1,0 +1,22 @@
+#!/bin/bash
+# Written by kdeplasma-fileactions (Batocera side); changes here are replaced.
+# "Shut Down" and "Restart" in Plasma's menu: asks, tells Batocera's side, then
+# logs out, so apps can ask to save first. kdeplasma-launch.sh does the rest
+# once Plasma has closed; a logout cancelled there cancels this too.
+case "$1" in
+    shutdown) name="Shut Down"; icon=system-shutdown ;;
+    restart) name="Restart"; icon=system-reboot ;;
+    *) exit 1 ;;
+esac
+if ! command -v kdialog >/dev/null; then
+    notify-send -a Batocera -i dialog-error "$name" "Install KDE Plasma Desktop from BUA again to use this."; exit 1
+fi
+kdialog --title "$name" --icon "$icon" --warningcontinuecancel "$name Batocera now?" \
+    --continue-label "$name" || exit 0
+reply=$(/usr/local/bin/batocera-ask "$(printf '{"ask": "power.set", "action": "%s"}' "$1" | base64 -w0)")
+case "$reply" in
+    *'"ok": true'*) ;;
+    *) kdialog --title "$name" --error "Batocera did not answer. Log out of Plasma and use EmulationStation's menu."; exit 1 ;;
+esac
+qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout 2>/dev/null \
+    || pkill -TERM -f '^/usr/bin/startplasma-waylan[d]'

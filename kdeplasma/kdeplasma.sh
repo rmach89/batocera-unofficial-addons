@@ -54,6 +54,7 @@ fa_files="
     container/batocera-ask
     container/batocera-file-action
     container/batocera-network
+    container/batocera-power
     container/batocera-settings
     container/btplasmoid/main.qml
     container/btplasmoid/metadata.json

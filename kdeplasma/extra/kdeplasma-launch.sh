@@ -114,17 +114,21 @@ fi
 # the screen does lock, Enter (empty password) unlocks it; the lock screen
 # checks it through PAM's "kde" service, which Arch does not include.
 kcfg() { enter /usr/bin/runuser -u plasma -- /usr/bin/env -i HOME=/home/plasma PATH=/usr/bin kwriteconfig6 "$@"; }
-kcfg --file kscreenlockerrc --group Daemon --key Autolock false
-kcfg --file kscreenlockerrc --group Daemon --key LockOnResume false
-kcfg --file powerdevilrc --group AC --group Display --key DimDisplayWhenIdle false
-kcfg --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle false
-kcfg --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction 0
-# No file indexer (Baloo): little to search on a TV box, and it costs CPU
-# and disk while it scans
-kcfg --file baloofilerc --group "Basic Settings" --key "Indexing-Enabled" false
-# ...and don't let the search's file plugin wake it up
-kcfg --file krunnerrc --group Plugins --key baloosearchEnabled false
-as_plasma rm -rf .local/share/baloo
+# Set once, as defaults: changed in System Settings later, they stay changed.
+if [ ! -e "$home/.config/kdeplasma-defaults-set" ]; then
+    kcfg --file kscreenlockerrc --group Daemon --key Autolock false
+    kcfg --file kscreenlockerrc --group Daemon --key LockOnResume false
+    kcfg --file powerdevilrc --group AC --group Display --key DimDisplayWhenIdle false
+    kcfg --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle false
+    kcfg --file powerdevilrc --group AC --group SuspendAndShutdown --key AutoSuspendAction 0
+    # No file indexer (Baloo): little to search on a TV box, and it costs CPU
+    # and disk while it scans
+    kcfg --file baloofilerc --group "Basic Settings" --key "Indexing-Enabled" false
+    # ...and don't let the search's file plugin wake it up
+    kcfg --file krunnerrc --group Plugins --key baloosearchEnabled false
+    as_plasma rm -rf .local/share/baloo
+    as_plasma touch .config/kdeplasma-defaults-set
+fi
 # Package downloads left by installing or updating something by hand
 rm -rf "$root/var/cache/pacman/pkg/"*
 
@@ -174,6 +178,8 @@ python3 "$install_dir/kdeplasma-places.py" "$home" || true
 # F1 > Applications as a "Batocera" folder in Plasma's app menu
 python3 "$install_dir/kdeplasma-apps.py" menu "$home" || true
 
+rm -f /run/kdeplasma-power    # an old "Shut Down" or "Restart" that was cancelled
+
 # Batocera's side while Plasma runs (fileactions/fileactions.py, as root):
 # answers Plasma's requests through one pipe, so F1's apps from the
 # Batocera menu, Dolphin's Batocera actions, the network and Bluetooth tray
@@ -209,6 +215,11 @@ enter /usr/bin/runuser -u plasma -- /usr/bin/env -i \
     PULSE_SERVER=unix:/host-run/pulse/native \
     /usr/bin/dbus-run-session /usr/bin/startplasma-wayland
 status=$?
+# "Shut Down" or "Restart" chosen just now (settingsbridge.py), done at the end.
+# An older one belongs to a logout that was cancelled.
+power=""
+[ -n "$(find /run/kdeplasma-power -mmin -2 2>/dev/null)" ] && power=$(cat /run/kdeplasma-power)
+rm -f /run/kdeplasma-power
 [ -n "$fileactions_pid" ] && kill "$fileactions_pid" 2>/dev/null
 python3 "$install_dir/kdeplasma-apps.py" scale restore || true
 batocera-mouse hide
@@ -251,3 +262,9 @@ if [ -d /userdata/roms/flatpak ] && command -v batocera-flatpak-update >/dev/nul
     [ "$removed" = 1 ] && curl -s http://127.0.0.1:1234/reloadgames >/dev/null
     echo "== $(date) EmulationStation's Flatpak list updated"
 fi
+
+# "Shut Down" or "Restart" in Plasma's menu
+case "$power" in
+    shutdown) echo "== $(date) shutting down"; shutdown -P -h now ;;
+    restart) echo "== $(date) restarting"; shutdown -r now ;;
+esac
