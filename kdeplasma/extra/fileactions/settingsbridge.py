@@ -19,8 +19,6 @@ EmulationStation and the other way round:
   services.*    batocera-services
   system.*      hostname, batocera-timezone, batocera-keyboard
   bt.*          batocera-bluetooth and its agent (pairing, scanning)
-  power.set     shut down or restart once Plasma has logged out
-                (kdeplasma-launch.sh does it)
 """
 import glob
 import json
@@ -32,7 +30,6 @@ import time
 
 CONF = "/userdata/system/batocera.conf"
 REPLIES = "/var/lib/batocera-file-actions/replies"
-POWER = "/run/kdeplasma-power"
 SECRET = re.compile(r"(key|pass|password|token|secret|psk)$|\.key\d*$", re.I)
 KEY_RE = re.compile(r"[A-Za-z0-9_.\-\[\]\"]+")
 ID_RE = re.compile(r"[0-9a-f]{16,32}")
@@ -394,21 +391,12 @@ def op_bt_set(req):
     return op_bt_state({})
 
 
-def op_power_set(req):
-    if req.get("action") not in ("shutdown", "restart"):
-        raise ValueError("Unknown power action.")
-    with open(POWER, "w") as f:
-        f.write(req["action"] + "\n")
-    return {}
-
-
 OPS = {"conf.get": op_conf_get, "conf.set": op_conf_set,
        "audio.state": op_audio_state, "audio.set": op_audio_set,
        "display.state": op_display_state, "display.set": op_display_set,
        "services.state": op_services_state, "services.set": op_services_set,
        "system.state": op_system_state, "system.variants": op_system_variants, "system.set": op_system_set,
-       "bt.state": op_bt_state, "bt.set": op_bt_set,
-       "power.set": op_power_set}
+       "bt.state": op_bt_state, "bt.set": op_bt_set}
 
 
 # ------------------------------------------------------------- plumbing

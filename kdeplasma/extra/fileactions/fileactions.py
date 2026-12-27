@@ -291,7 +291,7 @@ def install_settings(src):
             changed |= put(f"{LIB}/batocera-settings", fh.read(), 0o755)
     except OSError:
         pass
-    for name in ("batocera-ask", "batocera-settings", "batocera-power"):
+    for name in ("batocera-ask", "batocera-settings"):
         with open(os.path.join(src, name), "rb") as fh:
             changed |= put(f"/usr/local/bin/{name}", fh.read(), 0o755)
     with open(os.path.join(src, "btplasmoid", "metadata.json"), "rb") as fh:
@@ -305,13 +305,6 @@ def install_settings(src):
                    "Icon=preferences-system\nExec=/usr/local/bin/batocera-settings\n"
                    "Categories=Settings;System;\nKeywords=batocera;network;wifi;bluetooth;audio;display;services;\n"
                    "StartupWMClass=org.qt-project.batocera-settings\n")
-    # Plasma's own power buttons need logind, which is not here
-    for action, name, icon in (("shutdown", "Shut Down", "system-shutdown"), ("restart", "Restart", "system-reboot")):
-        changed |= put(f"/usr/local/share/applications/batocera-{action}.desktop",
-                       "[Desktop Entry]\nType=Application\n# Written by kdeplasma-fileactions\n"
-                       f"Name={name}\nComment={name} Batocera\nIcon={icon}\n"
-                       f"Exec=/usr/local/bin/batocera-power {action}\nCategories=X-Batocera;System;\n"
-                       "Keywords=power;off;shutdown;reboot;restart;\n")
     for page, name, icon, cat, comment in SETTINGS_PAGES:
         changed |= put(f"/usr/local/share/applications/batocera-settings-{page}.desktop",
                        "[Desktop Entry]\nType=Application\n# Written by kdeplasma-fileactions\n"
