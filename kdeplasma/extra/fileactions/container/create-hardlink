@@ -8,6 +8,13 @@
 # within one drive, so on another one it says so.
 [ $# -gt 0 ] || exit 0
 title="Create hard link"
+log=/userdata/system/logs/kdeplasma-hardlink.log
+# Stays on screen until closed, and in the log: a normal one is gone before a
+# reason can be read
+fail() {
+    printf '%s %s\n' "$(date '+%F %T')" "$1" >> "$log" 2>/dev/null
+    notify-send -u critical -i dialog-error "$title" "$1"
+}
 start=$(dirname -- "$1")
 # Qt sends console output to the system journal when it is not a terminal:
 # force it to stderr, where the chosen folder is read from
@@ -15,7 +22,7 @@ dest=$(QT_FORCE_STDERR_LOGGING=1 qml6 -a widget /usr/local/lib/batocera-file-act
        | sed -n 's/^.*PICKED://p' | tail -n 1)
 [ -n "$dest" ] || exit 0          # cancelled
 if [ ! -d "$dest" ]; then
-    notify-send -i dialog-error "$title" "Not a folder: $dest"; exit 1
+    fail "Not a folder: $dest"; exit 1
 fi
 dest=$(realpath -- "$dest")
 made=0; failed=""
@@ -40,13 +47,18 @@ for src in "$@"; do
     if [ $? -eq 0 ]; then made=$((made+1)); continue; fi
     case "$error" in
         *"cross-device"*) why="it is on another drive, and hard links only work within one" ;;
-        *"not permitted"*|*"not supported"*) why="not allowed here (exFAT and FAT drives have no hard links)" ;;
+        *"not permitted"*|*"not supported"*)
+            case "$(stat -f -c %T -- "$dest" 2>/dev/null)" in
+                *fat*|msdos) why="this drive is exFAT or FAT, which has no hard links" ;;
+                *) why="not allowed (the file belongs to user $(stat -c %u -- "$src" 2>/dev/null))" ;;
+            esac ;;
         *) why=$(printf '%s\n' "$error" | head -n 1 | sed 's/^.*: //') ;;
     esac
     failed="$failed"$'\n'"$name: $why"
+    printf '%s %s -> %s: %s\n' "$(date '+%F %T')" "$src" "$link" "$error" >> "$log" 2>/dev/null
 done
 if [ -n "$failed" ]; then
-    notify-send -i dialog-error "$title" "Could not make a hard link in $dest for:$failed"
+    fail "Could not make a hard link in $dest for:$failed"
 else
     [ $made -eq 1 ] && what="1 hard link" || what="$made hard links"
     notify-send -i edit-link "$title" "$what made in $dest"
