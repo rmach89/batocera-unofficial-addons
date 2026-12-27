@@ -9,11 +9,13 @@
 [ $# -gt 0 ] || exit 0
 title="Create hard link"
 log=/userdata/system/logs/kdeplasma-hardlink.log
-# Stays on screen until closed, and in the log: a normal one is gone before a
-# reason can be read
+# A normal notification with a time limit: when it times out, Plasma keeps it in
+# its notification list until it is cleared there (a critical one never times
+# out, and closing a popup deletes it). 20 seconds, to read a reason; also in
+# the log
 fail() {
     printf '%s %s\n' "$(date '+%F %T')" "$1" >> "$log" 2>/dev/null
-    notify-send -u critical -i dialog-error "$title" "$1"
+    notify-send -a Batocera -t 20000 -i dialog-error "$title" "$1"
 }
 start=$(dirname -- "$1")
 # Qt sends console output to the system journal when it is not a terminal:
@@ -61,5 +63,5 @@ if [ -n "$failed" ]; then
     fail "Could not make a hard link in $dest for:$failed"
 else
     [ $made -eq 1 ] && what="1 hard link" || what="$made hard links"
-    notify-send -i edit-link "$title" "$what made in $dest"
+    notify-send -a Batocera -i edit-link "$title" "$what made in $dest"
 fi
