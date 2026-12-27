@@ -79,7 +79,10 @@ inroot pacman -Syu --noconfirm --needed \
     konsole dolphin kate ark spectacle gwenview \
     unrar 7zip zip unzip fuse2 \
     openssh \
-    discover flatpak flatpak-kcm \
+    discover flatpak flatpak-kcm xdg-desktop-portal-kde \
+    kdialog plasma-systemmonitor kinfocenter kdeplasma-addons kwalletmanager \
+    kcalc okular filelight \
+    ffmpegthumbs kdegraphics-thumbnailers kimageformats qt6-imageformats \
     xorg-xwayland mesa vulkan-radeon vulkan-intel libva-mesa-driver intel-media-driver \
     pipewire pipewire-pulse wireplumber \
     noto-fonts ttf-dejavu
